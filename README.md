@@ -53,7 +53,7 @@ The TRD-BOT pipeline consists of four main stages:
 
 ### TRD Training
 
-`train_trd.py` trains one TRD or Basic student on the unlabeled videos of a dataset.
+`train_trd.py` trains a TRD or Basic student model using unlabeled videos from a dataset.
 
 Example:
 
@@ -106,7 +106,7 @@ frame_indices.npy
 
 ### Clustering
 
-The extracted frame features can be segmented using different clustering backends.
+The extracted frame-level features can be clustered using different backends.
 
 The paper evaluates:
 
@@ -120,7 +120,7 @@ DeepDPM estimates the number of clusters from the Basic features of each video. 
 
 1. Obtain the [official DeepDPM repository](https://github.com/BGU-CS-VIL/DeepDPM) and install its dependencies according to its README, preferably in a separate environment.
 2. Extract both Basic (`--beta 0` during training) and TRD features for the same video. The two feature arrays must have matching frame order and shape.
-3. Set `--deepdpm-repo` to the official checkout containing `DeepDPM.py`, and `--deepdpm-python` to the Python executable of its environment. These paths should be absolute because the adapter runs in a separate working directory.
+3. Specify the path to the official DeepDPM repository and the Python executable for its environment using the arguments below. Use absolute paths because the adapter runs in a separate working directory.
 
 Run the following command from the **TRD-BOT repository root**, replacing the example paths:
 
@@ -136,9 +136,48 @@ python clustering/spectral_clustering/spectral_clustering.py \
     --seed 0
 ```
 
-`--features` and `--basic-features` refer to feature files, not directories. To cluster Basic features, set both arguments to the same Basic feature file. Reuse the same Basic features, `--video-id`, and `--cache-dir` for Basic and TRD-BOT and across clustering backends so that they share the estimated cluster count. Once a matching count has been cached, the two DeepDPM path arguments can be omitted.
+The main clustering arguments are listed below. Feature inputs must be files rather than directories.
 
-The shared entry point `python clustering/pipeline.py` accepts the same arguments and supports `--backend spectral`, `kmeans`, `gmm`, `graph`, or `hierarchical`. Optional official DeepDPM arguments may be passed after `--deepdpm-args`, which must come last. The obsolete arguments `--k_mode`, `--k_min`, and `--k_max` are not supported.
+| Argument | Description |
+| --- | --- |
+| `--features` | Feature file to cluster. |
+| `--basic-features` | Basic feature file used to estimate the cluster count. |
+| `--video-id` | Identifier for the video. |
+| `--cache-dir` | Directory for cached cluster counts. |
+| `--deepdpm-repo` | Absolute path to the official DeepDPM repository containing `DeepDPM.py`. |
+| `--deepdpm-python` | Absolute path to the Python executable in the DeepDPM environment. |
+
+To cluster Basic features, use the same Basic feature file for both feature arguments. For a given video, reuse the same Basic features, video identifier, and cache directory when comparing Basic with TRD-BOT or comparing clustering backends. This ensures that all configurations use the same estimated cluster count. Once a matching count has been cached, the two DeepDPM path arguments can be omitted.
+
+The shared entry point accepts the same arguments:
+
+```bash
+python clustering/pipeline.py
+```
+
+Select a backend using one of the following options:
+
+```text
+--backend spectral
+--backend kmeans
+--backend gmm
+--backend graph
+--backend hierarchical
+```
+
+Additional arguments for the official DeepDPM implementation can be passed through the following option. Place this option and all arguments it forwards at the end of the command:
+
+```text
+--deepdpm-args
+```
+
+The following legacy arguments are not supported:
+
+```text
+--k_mode
+--k_min
+--k_max
+```
 
 ### BOT Refinement
 
@@ -169,7 +208,7 @@ eta    = 0.03
 W      = {5, 10, 20}
 ```
 
-`lambda` (`--structure-weight`) weights the temporal structural term; the visual term has weight `1 - lambda`. The default therefore uses temporal weight 0.35 and visual weight 0.65.
+The structure-weight parameter corresponds to lambda and controls the contribution of the temporal structural term. The visual term uses the complementary weight, 1 - lambda. By default, the temporal and visual weights are 0.35 and 0.65, respectively.
 
 ## Evaluation
 
@@ -178,9 +217,8 @@ The paper reports the following metrics:
 - Silhouette Coefficient (SC)
 - Adjusted Rand Index (ARI)
 - Segmentation Accuracy (SA)
-- Segmental F1 at IoU threshold 0.50 (F1@50)
+- Segmental F1 at an IoU threshold of 0.50 (F1@50)
 - Boundary F1
-
 
 ## Acknowledgement
 

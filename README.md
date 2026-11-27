@@ -116,22 +116,29 @@ The paper evaluates:
 - Graph Clustering
 - Hierarchical Clustering
 
-DeepDPM is used to estimate the number of clusters for each video.
+DeepDPM estimates the number of clusters from the Basic features of each video. Before the first run:
 
-Example using spectral clustering:
+1. Obtain the [official DeepDPM repository](https://github.com/BGU-CS-VIL/DeepDPM) and install its dependencies according to its README, preferably in a separate environment.
+2. Extract both Basic (`--beta 0` during training) and TRD features for the same video. The two feature arrays must have matching frame order and shape.
+3. Set `--deepdpm-repo` to the official checkout containing `DeepDPM.py`, and `--deepdpm-python` to the Python executable of its environment. These paths should be absolute because the adapter runs in a separate working directory.
+
+Run the following command from the **TRD-BOT repository root**, replacing the example paths:
 
 ```bash
-cd clustering/
-
-python spectral_clustering.py \
-    --input_path YOUR_FEATURE_DIR \
-    --out_dir YOUR_OUTPUT_DIR \
-    --k_mode deepdpm \
-    --k_min 2 \
-    --k_max 20
+python clustering/spectral_clustering/spectral_clustering.py \
+    --features PATH_TO_TRD_FEATURES/video_features.npy \
+    --basic-features PATH_TO_BASIC_FEATURES/video_features.npy \
+    --output PATH_TO_OUTPUT/initial_labels.npy \
+    --cache-dir PATH_TO_SHARED_COUNT_CACHE \
+    --video-id YOUR_VIDEO_ID \
+    --deepdpm-repo /absolute/path/to/DeepDPM \
+    --deepdpm-python /absolute/path/to/deepdpm/environment/python \
+    --seed 0
 ```
 
-The same estimated cluster count is used when comparing the Basic and TRD-BOT configurations for a given video.
+`--features` and `--basic-features` refer to feature files, not directories. To cluster Basic features, set both arguments to the same Basic feature file. Reuse the same Basic features, `--video-id`, and `--cache-dir` for Basic and TRD-BOT and across clustering backends so that they share the estimated cluster count. Once a matching count has been cached, the two DeepDPM path arguments can be omitted.
+
+The shared entry point `python clustering/pipeline.py` accepts the same arguments and supports `--backend spectral`, `kmeans`, `gmm`, `graph`, or `hierarchical`. Optional official DeepDPM arguments may be passed after `--deepdpm-args`, which must come last. The obsolete arguments `--k_mode`, `--k_min`, and `--k_max` are not supported.
 
 ### BOT Refinement
 
@@ -147,7 +154,7 @@ python postpromoting.py \
     --labels PATH_TO/initial_labels.npy \
     --output PATH_TO/bot_result.npz \
     --kappa 0.15 \
-    --structure-weight 0.65 \
+    --structure-weight 0.35 \
     --entropy-weight 0.03 \
     --windows 5 10 20
 ```
@@ -157,10 +164,12 @@ The main hyperparameters used in the paper are:
 ```text
 beta   = 0.10
 kappa  = 0.15
-lambda = 0.65
+lambda = 0.35
 eta    = 0.03
 W      = {5, 10, 20}
 ```
+
+`lambda` (`--structure-weight`) weights the temporal structural term; the visual term has weight `1 - lambda`. The default therefore uses temporal weight 0.35 and visual weight 0.65.
 
 ## Evaluation
 

@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--features-key", default="features")
     parser.add_argument("--labels-key", default="labels")
     parser.add_argument("--kappa", type=float, default=0.15)
-    parser.add_argument("--structure-weight", type=float, default=0.65)
+    parser.add_argument("--structure-weight", type=float, default=0.35)
     parser.add_argument("--entropy-weight", type=float, default=0.03)
     parser.add_argument("--windows", type=int, nargs="+", default=[5, 10, 20])
     parser.add_argument("--temporal-width", type=int)
